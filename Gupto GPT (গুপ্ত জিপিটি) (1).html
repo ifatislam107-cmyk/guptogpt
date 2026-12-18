@@ -1,0 +1,1788 @@
+<!DOCTYPE html>
+<html lang="bn" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gupto GPT (গুপ্ত জিপিটি) — চ্যাট, ওয়েব সার্চ ও ইমেজ এডিটর</title>
+    <meta name="theme-color" content="#10b981">
+    <meta name="description" content="Gupto GPT (গুপ্ত জিপিটি) — বাংলা চ্যাটজিপিটি-স্টাইল ওয়েব অ্যাপ, ওয়েব সার্চ, ইমেজ এডিটর এবং হোম স্ক্রিন PWA সাপোর্টসহ।">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Gupto GPT">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans Bengali"', '"Hind Siliguri"', 'Inter', 'sans-serif'],
+                        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Bangla & Modern UI Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.35);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.55);
+        }
+
+        @keyframes pulseCursor {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        .streaming-cursor::after {
+            content: '▋';
+            display: inline-block;
+            margin-left: 2px;
+            color: #10b981;
+            animation: pulseCursor 0.85s infinite;
+        }
+
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .msg-animate {
+            animation: fadeSlideUp 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#0d0f14] dark:text-slate-100 antialiased selection:bg-emerald-500/25 selection:text-emerald-300">
+
+    <!-- Toast Notification Banner -->
+    <div id="toastBanner" class="fixed top-4 right-4 z-[70] pointer-events-none opacity-0 translate-y-[-10px] transition-all duration-200">
+        <div class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 text-sm font-semibold shadow-xl border border-slate-700/60 dark:border-emerald-400">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            <span id="toastText">কপি করা হয়েছে!</span>
+        </div>
+    </div>
+
+    <div class="flex h-screen overflow-hidden">
+
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="sidebarBackdrop" class="fixed inset-0 z-30 bg-black/60 backdrop-blur-xs hidden lg:hidden"></div>
+
+        <!-- Left Sidebar (ChatGPT Style) -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 sm:w-80 shrink-0 flex flex-col bg-white dark:bg-[#131720] border-r border-slate-200 dark:border-slate-800/90 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
+            <!-- Top New Chat + Close -->
+            <div class="p-3 border-b border-slate-200 dark:border-slate-800/90 flex items-center gap-2">
+                <button id="newChatBtn" class="flex-1 flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    <span>নতুন চ্যাট</span>
+                </button>
+                <button id="closeSidebarBtn" aria-label="সাইডবার বন্ধ করুন" class="lg:hidden p-2.5 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Search Chats Input -->
+            <div class="px-3 pt-3 pb-1.5">
+                <div class="relative">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+                    </svg>
+                    <input
+                        id="chatSearchInput"
+                        type="text"
+                        placeholder="চ্যাট খুঁজুন..."
+                        class="w-full pl-9 pr-3 py-2 rounded-xl text-xs sm:text-sm bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/70 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                    >
+                </div>
+            </div>
+
+            <!-- History Header -->
+            <div class="px-4 pt-2.5 pb-1 flex items-center justify-between">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">চ্যাট হিস্ট্রি</span>
+                <button id="clearAllChatsBtn" class="text-xs text-rose-500 hover:text-rose-600 dark:text-rose-400 font-medium transition cursor-pointer">
+                    সব মুছুন
+                </button>
+            </div>
+
+            <!-- Chat History List -->
+            <div id="chatHistoryList" class="flex-1 overflow-y-auto px-2.5 py-1 space-y-1"></div>
+
+            <!-- Sidebar Bottom Actions: Image Editor, Home Screen / PWA, Settings -->
+            <div class="p-3 border-t border-slate-200 dark:border-slate-800/90 bg-slate-50/80 dark:bg-[#0f131b] space-y-1.5">
+                <button id="sidebarImageEditorBtn" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition cursor-pointer">
+                    <span>🎨</span>
+                    <span>ইমেজ এডিটর স্টুডিও</span>
+                </button>
+                <button id="sidebarInstallBtn" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 transition cursor-pointer">
+                    <span>📲</span>
+                    <span id="sidebarInstallLabel">হোম স্ক্রিনে সেভ করুন</span>
+                </button>
+                <button id="openSettingsBtn" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition cursor-pointer">
+                    <span>⚙️</span>
+                    <span>সেটিংস ও API কি</span>
+                </button>
+
+                <div class="pt-2 mt-1 border-t border-slate-200/80 dark:border-slate-800/80 flex items-center gap-2.5 px-1">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-bold text-sm shrink-0">
+                        গু
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">Gupto GPT <span class="text-emerald-600 dark:text-emerald-400">(গুপ্ত জিপিটি)</span></div>
+                        <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">নির্মাতা: মোহাম্মদ ইফাত ইসলাম (আখাউড়া)</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace Area -->
+        <main class="flex-1 flex flex-col min-w-0 h-full relative">
+
+            <!-- Top Header Bar -->
+            <header class="h-14 shrink-0 px-3 sm:px-5 border-b border-slate-200 dark:border-slate-800/90 bg-white/85 dark:bg-[#0d0f14]/85 backdrop-blur-md flex items-center justify-between gap-2 z-20">
+                <div class="flex items-center gap-2 min-w-0">
+                    <button id="openSidebarBtn" aria-label="মেনু খুলুন" class="lg:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+
+                    <!-- Mode Switcher: Chat vs Image Editor -->
+                    <div class="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80">
+                        <button id="modeChatTab" class="px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-2xs transition cursor-pointer">
+                            💬 চ্যাট
+                        </button>
+                        <button id="modeEditorTab" class="px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+                            🖼️ ইমেজ এডিটর
+                        </button>
+                    </div>
+
+                    <h1 id="currentChatTitle" class="hidden md:block font-bold text-sm lg:text-base truncate text-slate-800 dark:text-slate-100 ml-1">
+                        Gupto GPT
+                    </h1>
+                </div>
+
+                <!-- Right Controls -->
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button id="stopGenerateBtn" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/25 transition cursor-pointer">
+                        <span class="w-2 h-2 rounded-xs bg-rose-500"></span>
+                        <span>থামুন</span>
+                    </button>
+
+                    <button id="headerInstallBtn" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-2xs transition cursor-pointer" title="হোম স্ক্রিনে যুক্ত করুন">
+                        <span>📲</span>
+                        <span id="headerInstallText" class="hidden sm:inline">হোম স্ক্রিন</span>
+                    </button>
+
+                    <button id="themeToggleBtn" aria-label="থিম পরিবর্তন করুন" title="ডার্ক / লাইট মোড" class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/90 dark:hover:bg-slate-700/90 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                        <svg class="w-4 h-4 text-amber-400 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+                        <svg class="w-4 h-4 text-slate-700 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                        </svg>
+                        <span id="themeLabel" class="hidden lg:inline">লাইট</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- VIEW 1: CHAT VIEW -->
+            <div id="chatView" class="flex-1 flex flex-col min-h-0">
+                <!-- Scrollable Messages Area -->
+                <div id="chatScrollArea" class="flex-1 overflow-y-auto px-3 sm:px-6 py-5">
+                    <div class="max-w-3xl mx-auto w-full space-y-6" id="messagesContainer"></div>
+                </div>
+
+                <!-- Composer Footer -->
+                <div class="shrink-0 px-3 sm:px-6 pb-3.5 pt-2 bg-gradient-to-t from-slate-50 via-slate-50 to-transparent dark:from-[#0d0f14] dark:via-[#0d0f14] dark:to-transparent">
+                    <div class="max-w-3xl mx-auto w-full">
+                        <!-- Attached Image Preview Strip -->
+                        <div id="attachedImageBar" class="hidden mb-2 p-2 rounded-xl bg-white dark:bg-[#171c26] border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <img id="attachedImageThumb" src="" alt="সংযুক্ত ছবি" class="w-11 h-11 rounded-lg object-cover border border-slate-300 dark:border-slate-700 shrink-0">
+                                <div class="min-w-0">
+                                    <div id="attachedImageName" class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">ছবি যুক্ত করা হয়েছে</div>
+                                    <button type="button" id="editAttachedInStudioBtn" class="text-[11px] text-emerald-600 dark:text-emerald-400 hover:underline font-medium cursor-pointer">
+                                        ইমেজ এডিটরে খুলুন →
+                                    </button>
+                                </div>
+                            </div>
+                            <button type="button" id="removeAttachedImageBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer" title="ছবি সরান">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Input Box -->
+                        <div class="p-2 rounded-2xl bg-white dark:bg-[#171c26] border border-slate-300/90 dark:border-slate-700/90 focus-within:border-emerald-500 dark:focus-within:border-emerald-500 shadow-xs focus-within:ring-2 focus-within:ring-emerald-500/20 transition">
+                            <div class="flex items-end gap-1.5 sm:gap-2">
+                                <!-- Attach Image Button -->
+                                <label title="ছবি যুক্ত করুন" class="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center justify-center transition cursor-pointer">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <input id="chatImageUploadInput" type="file" accept="image/*" class="hidden">
+                                </label>
+
+                                <textarea
+                                    id="promptInput"
+                                    rows="1"
+                                    placeholder="Gupto GPT-কে প্রশ্ন করুন, সংজ্ঞা বা তথ্য খুঁজুন..."
+                                    class="w-full resize-none bg-transparent px-2 py-2 text-sm sm:text-[15px] text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none leading-relaxed max-h-40 overflow-y-auto"
+                                ></textarea>
+
+                                <button
+                                    id="sendBtn"
+                                    aria-label="মেসেজ পাঠান"
+                                    class="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:pointer-events-none text-white flex items-center justify-center shadow-xs transition cursor-pointer"
+                                >
+                                    <svg class="w-4 h-4 translate-x-[0.5px]" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <!-- Tool Pills Row under Textarea -->
+                            <div class="mt-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 px-1">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <button type="button" id="webSearchToggleBtn" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-500/50">
+                                        <span>🌐</span>
+                                        <span id="webSearchLabel">ওয়েব সার্চ: বন্ধ</span>
+                                    </button>
+                                    <button type="button" id="quickStudioShortcutBtn" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-emerald-500/50 transition cursor-pointer">
+                                        <span>🎨</span>
+                                        <span>ছবি এডিট করুন</span>
+                                    </button>
+                                </div>
+                                <span id="apiStatusBadge" class="text-[11px] text-slate-400 dark:text-slate-500">
+                                    লোকাল ইঞ্জিন
+                                </span>
+                            </div>
+                        </div>
+
+                        <p class="mt-1.5 text-center text-[11px] text-slate-400 dark:text-slate-500">
+                            Gupto GPT তৈরি করছেন ব্রাহ্মণবাড়িয়া জেলার আখাউড়া থানার ধর্মনগর গ্রামের মোহাম্মদ ইফাত ইসলাম। স্ট্যান্ডঅ্যালোন ব্রাউজার মোডে সংজ্ঞা ও লাইভ ওয়েব/এআই ইমেজ এডিটে সীমাবদ্ধতা থাকতে পারে (সেটিংসে Gemini API কি যুক্ত করলে লাইভ এআই সুবিধা পাবেন)।
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 2: INTERACTIVE IMAGE EDITOR STUDIO -->
+            <div id="editorView" class="hidden flex-1 overflow-y-auto px-3 sm:px-6 py-5">
+                <div class="max-w-5xl mx-auto w-full space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#151a24] p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                <span>🎨</span>
+                                <span>Gupto GPT ইমেজ এডিটর স্টুডিও</span>
+                            </h2>
+                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                                নিজের ছবি আপলোড করে অথবা স্যাম্পল ক্যানভাসে ফিল্টার, ব্রাইটনেস, কনট্রাস্ট, স্যাচুরেশন, রোটেট/ফ্লিপ, ব্রাশ ও টেক্সট যুক্ত করুন।
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <label class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold cursor-pointer transition">
+                                <span>📁 ছবি আপলোড</span>
+                                <input id="studioUploadInput" type="file" accept="image/*" class="hidden">
+                            </label>
+                            <button type="button" id="studioLoadSampleBtn" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold transition cursor-pointer">
+                                নমুনা ছবি
+                            </button>
+                            <button type="button" id="studioResetBtn" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold transition cursor-pointer">
+                                রিসেট
+                            </button>
+                            <button type="button" id="studioDownloadBtn" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+                                ⬇️ ডাউনলোড
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                        <!-- Canvas Preview Panel -->
+                        <div class="lg:col-span-7 bg-white dark:bg-[#151a24] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center">
+                            <div class="w-full flex items-center justify-between mb-3">
+                                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">ক্যানভাস প্রিভিউ</span>
+                                <button type="button" id="toggleCompareBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-emerald-500/15 hover:text-emerald-600 dark:hover:text-emerald-400 transition cursor-pointer">
+                                    👁️ আগে/পরে দেখুন (ধরে রাখুন)
+                                </button>
+                            </div>
+                            <div class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-900 border border-slate-300 dark:border-slate-700 flex items-center justify-center relative">
+                                <canvas id="editorCanvas" class="max-w-full max-h-full touch-none"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Controls Panel -->
+                        <div class="lg:col-span-5 bg-white dark:bg-[#151a24] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+                            <!-- Preset Filters -->
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">ফিল্টার প্রিসেট</label>
+                                <div class="grid grid-cols-3 gap-1.5">
+                                    <button type="button" data-preset="normal" class="editor-preset-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white cursor-pointer">স্বাভাবিক</button>
+                                    <button type="button" data-preset="vivid" class="editor-preset-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer">ভাইব্রেন্ট</button>
+                                    <button type="button" data-preset="bw" class="editor-preset-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer">সাদা-কালো</button>
+                                    <button type="button" data-preset="warm" class="editor-preset-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer">ওয়ার্ম টোন</button>
+                                    <button type="button" data-preset="cool" class="editor-preset-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer">কুল টোন</button>
+                                    <button type="button" data-preset="dramatic" class="editor-preset-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer">ড্রামাটিক</button>
+                                </div>
+                            </div>
+
+                            <!-- Sliders -->
+                            <div class="space-y-2.5 text-xs">
+                                <div>
+                                    <div class="flex justify-between mb-1"><span>ব্রাইটনেস</span><span id="valBrightness">100%</span></div>
+                                    <input id="sliderBrightness" type="range" min="40" max="160" value="100" class="w-full accent-emerald-500">
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-1"><span>কনট্রাস্ট</span><span id="valContrast">100%</span></div>
+                                    <input id="sliderContrast" type="range" min="40" max="180" value="100" class="w-full accent-emerald-500">
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-1"><span>স্যাচুরেশন</span><span id="valSaturation">100%</span></div>
+                                    <input id="sliderSaturation" type="range" min="0" max="200" value="100" class="w-full accent-emerald-500">
+                                </div>
+                            </div>
+
+                            <!-- Transform Buttons -->
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">ঘোরানো ও ফ্লিপ</label>
+                                <div class="grid grid-cols-3 gap-2 text-xs font-semibold">
+                                    <button type="button" id="rotateLeftBtn" class="py-2 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">↺ বামে ৯০°</button>
+                                    <button type="button" id="rotateRightBtn" class="py-2 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">↻ ডানে ৯০°</button>
+                                    <button type="button" id="flipHorizontalBtn" class="py-2 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">⇄ ফ্লিপ</button>
+                                </div>
+                            </div>
+
+                            <!-- Brush Tool Toggle -->
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">ব্রাশ ও রঙ</label>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" id="brushToggleBtn" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+                                        ✏️ ব্রাশ: বন্ধ
+                                    </button>
+                                    <input id="overlayColorInput" type="color" value="#10b981" class="w-10 h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent cursor-pointer">
+                                    <button type="button" id="clearOverlaysBtn" class="ml-auto px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 transition cursor-pointer">
+                                        আঁকা/টেক্সট মুছুন
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Add Text Overlay -->
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">ছবিতে টেক্সট যুক্ত করুন</label>
+                                <div class="flex gap-2">
+                                    <input id="overlayTextInput" type="text" placeholder="যেমন: Gupto GPT" class="flex-1 px-3 py-2 rounded-xl text-xs sm:text-sm bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-emerald-500">
+                                    <button type="button" id="addOverlayTextBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+                                        যুক্ত করুন
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- MODAL: SETTINGS, GEMINI API & PWA HOME SCREEN GUIDE -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
+        <div class="bg-white dark:bg-[#151a24] border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 shadow-2xl space-y-5 msg-animate">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white">⚙️ সেটিংস, API কি ও হোম স্ক্রিন</h3>
+                <button type="button" id="closeSettingsBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Creator & Honest Limitation Info -->
+            <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs sm:text-sm space-y-1.5">
+                <div class="font-bold text-emerald-700 dark:text-emerald-400">নির্মাতা ও সিস্টেম তথ্য</div>
+                <p class="text-slate-700 dark:text-slate-300">
+                    ব্রাহ্মণবাড়িয়া জেলার আখাউড়া থানার ধর্মনগর গ্রামের <strong>মোহাম্মদ ইফাত ইসলাম</strong> আমাকে তৈরি করছেন।
+                </p>
+                <p class="text-xs text-slate-600 dark:text-slate-400">
+                    নোট: স্ট্যান্ডঅ্যালোন ব্রাউজার মোডে নিজস্ব সীমাবদ্ধতার কারণে সব বিষয়ের নির্ভুল সংজ্ঞা বা লাইভ ওয়েব/এআই ইমেজ এডিটিং সরাসরি ভেতরে সীমিত থাকে। নিচে Gemini API কি দিলে লাইভ রেসপন্স ও সার্চ গ্রাউন্ডিং যুক্ত করা যাবে।
+                </p>
+            </div>
+
+            <!-- Optional Gemini API Key Input -->
+            <div class="space-y-2">
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    ঐচ্ছিক Gemini API Key (লাইভ উত্তর ও ওয়েব সার্চের জন্য)
+                </label>
+                <input
+                    id="geminiApiKeyInput"
+                    type="password"
+                    placeholder="AIzaSy... (না দিলে লোকাল স্মার্ট ইঞ্জিন কাজ করবে)"
+                    class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-emerald-500"
+                >
+                <div class="flex items-center justify-between gap-2 pt-1">
+                    <button type="button" id="saveApiKeyBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+                        API কি সংরক্ষণ করুন
+                    </button>
+                    <button type="button" id="clearApiKeyBtn" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">
+                        মুছে ফেলুন
+                    </button>
+                </div>
+            </div>
+
+            <!-- PWA Home Screen Installation Guide -->
+            <div class="space-y-2.5 border-t border-slate-200 dark:border-slate-800 pt-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-bold text-slate-900 dark:text-white">📲 হোম স্ক্রিনে সেভ করার নিয়ম (PWA)</span>
+                    <button type="button" id="modalInstallPromptBtn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer">
+                        ইনস্টল প্রম্পট চালু করুন
+                    </button>
+                </div>
+                <div class="text-xs text-slate-600 dark:text-slate-300 space-y-2 bg-slate-50 dark:bg-slate-900/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+                    <p><strong>অ্যান্ড্রয়েড (Android Chrome):</strong> উপরের মেনু (⋮)-এ ট্যাপ করে <strong>"Add to Home screen"</strong> বা <strong>"Install app"</strong> নির্বাচন করুন।</p>
+                    <p><strong>আইফোন / আইপ্যাড (iPhone Safari):</strong> নিচের <strong>Share (শেয়ার)</strong> আইকনে ট্যাপ করে নিচে স্ক্রল করুন এবং <strong>"Add to Home Screen"</strong> চাপুন।</p>
+                    <p><strong>কম্পিউটার (Chrome / Edge):</strong> অ্যাড্রেস বারের ডানদিকে ইনস্টল/হোম স্ক্রিন আইকন অথবা মেনু থেকে <strong>"Create shortcut / Install Gupto GPT"</strong> বেছে নিন।</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const STORAGE_CHATS_KEY = 'gupto_gpt_chats_v3';
+            const STORAGE_ACTIVE_KEY = 'gupto_gpt_active_v3';
+            const STORAGE_THEME_KEY = 'gupto_gpt_theme_v3';
+            const STORAGE_API_KEY = 'gupto_gpt_gemini_api_key_v3';
+
+            const PRESET_PROMPTS = [
+                {
+                    badge: 'নির্মাতা পরিচয়',
+                    icon: '👤',
+                    title: 'তোমাকে কে বানিয়েছে?',
+                    prompt: 'তোমাকে কে বানিয়েছে?'
+                },
+                {
+                    badge: 'সংজ্ঞা ও সীমাবদ্ধতা',
+                    icon: '📖',
+                    title: 'সংজ্ঞা ও সীমাবদ্ধতা সম্পর্কে জানুন',
+                    prompt: 'সংজ্ঞা ও সীমাবদ্ধতা সম্পর্কে তুমি কী বলতে পারো?'
+                },
+                {
+                    badge: 'ওয়েব সার্চ ও তথ্য',
+                    icon: '🌐',
+                    title: 'ওয়েব সার্চ মোড কীভাবে কাজ করে?',
+                    prompt: 'ওয়েব সার্চ মোড কীভাবে কাজ করে তা বুঝিয়ে বলো।'
+                },
+                {
+                    badge: 'ইমেজ এডিটর ও কোড',
+                    icon: '🎨',
+                    title: 'ছবি এডিট ও কোড উদাহরণ',
+                    prompt: 'ছবি এডিট করার নিয়ম বলো এবং JavaScript-এ একটি ছোট ফাংশন লিখে দেখাও।'
+                }
+            ];
+
+            // State
+            let chats = [];
+            let activeChatId = null;
+            let isStreaming = false;
+            let stopRequested = false;
+            let webSearchEnabled = false;
+            let attachedImageData = null;
+            let deferredInstallPrompt = null;
+
+            // Image Editor State
+            const editorState = {
+                img: null,
+                preset: 'normal',
+                brightness: 100,
+                contrast: 100,
+                saturation: 100,
+                rotation: 0,
+                flipH: false,
+                brushActive: false,
+                brushColor: '#10b981',
+                strokes: [],
+                texts: []
+            };
+            let currentStroke = null;
+            let comparingOriginal = false;
+
+            // DOM Elements
+            const sidebar = document.getElementById('sidebar');
+            const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+            const openSidebarBtn = document.getElementById('openSidebarBtn');
+            const closeSidebarBtn = document.getElementById('closeSidebarBtn');
+            const newChatBtn = document.getElementById('newChatBtn');
+            const clearAllChatsBtn = document.getElementById('clearAllChatsBtn');
+            const chatSearchInput = document.getElementById('chatSearchInput');
+            const chatHistoryList = document.getElementById('chatHistoryList');
+            const currentChatTitle = document.getElementById('currentChatTitle');
+
+            const modeChatTab = document.getElementById('modeChatTab');
+            const modeEditorTab = document.getElementById('modeEditorTab');
+            const chatView = document.getElementById('chatView');
+            const editorView = document.getElementById('editorView');
+            const sidebarImageEditorBtn = document.getElementById('sidebarImageEditorBtn');
+            const quickStudioShortcutBtn = document.getElementById('quickStudioShortcutBtn');
+
+            const messagesContainer = document.getElementById('messagesContainer');
+            const chatScrollArea = document.getElementById('chatScrollArea');
+            const promptInput = document.getElementById('promptInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const stopGenerateBtn = document.getElementById('stopGenerateBtn');
+            const webSearchToggleBtn = document.getElementById('webSearchToggleBtn');
+            const webSearchLabel = document.getElementById('webSearchLabel');
+            const apiStatusBadge = document.getElementById('apiStatusBadge');
+
+            const chatImageUploadInput = document.getElementById('chatImageUploadInput');
+            const attachedImageBar = document.getElementById('attachedImageBar');
+            const attachedImageThumb = document.getElementById('attachedImageThumb');
+            const attachedImageName = document.getElementById('attachedImageName');
+            const removeAttachedImageBtn = document.getElementById('removeAttachedImageBtn');
+            const editAttachedInStudioBtn = document.getElementById('editAttachedInStudioBtn');
+
+            const themeToggleBtn = document.getElementById('themeToggleBtn');
+            const themeLabel = document.getElementById('themeLabel');
+
+            const settingsModal = document.getElementById('settingsModal');
+            const openSettingsBtn = document.getElementById('openSettingsBtn');
+            const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+            const geminiApiKeyInput = document.getElementById('geminiApiKeyInput');
+            const saveApiKeyBtn = document.getElementById('saveApiKeyBtn');
+            const clearApiKeyBtn = document.getElementById('clearApiKeyBtn');
+
+            const headerInstallBtn = document.getElementById('headerInstallBtn');
+            const headerInstallText = document.getElementById('headerInstallText');
+            const sidebarInstallBtn = document.getElementById('sidebarInstallBtn');
+            const sidebarInstallLabel = document.getElementById('sidebarInstallLabel');
+            const modalInstallPromptBtn = document.getElementById('modalInstallPromptBtn');
+
+            const toastBanner = document.getElementById('toastBanner');
+            const toastText = document.getElementById('toastText');
+
+            // Editor DOM
+            const editorCanvas = document.getElementById('editorCanvas');
+            const editorCtx = editorCanvas.getContext('2d');
+            const studioUploadInput = document.getElementById('studioUploadInput');
+            const studioLoadSampleBtn = document.getElementById('studioLoadSampleBtn');
+            const studioResetBtn = document.getElementById('studioResetBtn');
+            const studioDownloadBtn = document.getElementById('studioDownloadBtn');
+            const toggleCompareBtn = document.getElementById('toggleCompareBtn');
+            const sliderBrightness = document.getElementById('sliderBrightness');
+            const sliderContrast = document.getElementById('sliderContrast');
+            const sliderSaturation = document.getElementById('sliderSaturation');
+            const valBrightness = document.getElementById('valBrightness');
+            const valContrast = document.getElementById('valContrast');
+            const valSaturation = document.getElementById('valSaturation');
+            const rotateLeftBtn = document.getElementById('rotateLeftBtn');
+            const rotateRightBtn = document.getElementById('rotateRightBtn');
+            const flipHorizontalBtn = document.getElementById('flipHorizontalBtn');
+            const brushToggleBtn = document.getElementById('brushToggleBtn');
+            const overlayColorInput = document.getElementById('overlayColorInput');
+            const clearOverlaysBtn = document.getElementById('clearOverlaysBtn');
+            const overlayTextInput = document.getElementById('overlayTextInput');
+            const addOverlayTextBtn = document.getElementById('addOverlayTextBtn');
+
+            let toastTimer = null;
+            function showToast(msg) {
+                toastText.textContent = msg;
+                toastBanner.classList.remove('opacity-0', 'translate-y-[-10px]');
+                toastBanner.classList.add('opacity-100', 'translate-y-0');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toastBanner.classList.remove('opacity-100', 'translate-y-0');
+                    toastBanner.classList.add('opacity-0', 'translate-y-[-10px]');
+                }, 2300);
+            }
+
+            function escapeHtml(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function copyToClipboard(text, successMsg = 'কপি করা হয়েছে!') {
+                try {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.style.position = 'fixed';
+                    ta.style.left = '-9999px';
+                    document.body.appendChild(ta);
+                    ta.focus();
+                    ta.select();
+                    const ok = document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    showToast(ok ? successMsg : 'কপি করা সম্ভব হয়নি');
+                } catch (err) {
+                    showToast('কপি করা সম্ভব হয়নি');
+                }
+            }
+
+            function getStoredApiKey() {
+                try {
+                    return (localStorage.getItem(STORAGE_API_KEY) || '').trim();
+                } catch (e) {
+                    return '';
+                }
+            }
+
+            function updateApiBadge() {
+                const key = getStoredApiKey();
+                if (key) {
+                    apiStatusBadge.textContent = 'Gemini API যুক্ত';
+                    apiStatusBadge.className = 'text-[11px] font-semibold text-emerald-600 dark:text-emerald-400';
+                } else {
+                    apiStatusBadge.textContent = 'লোকাল ইঞ্জিন (সীমিত)';
+                    apiStatusBadge.className = 'text-[11px] text-slate-400 dark:text-slate-500';
+                }
+            }
+
+            function autoResizeTextarea() {
+                promptInput.style.height = 'auto';
+                promptInput.style.height = Math.min(promptInput.scrollHeight, 160) + 'px';
+            }
+
+            /**
+             * PWA Setup: Dynamic Manifest + Service Worker Registration
+             */
+            function setupPWA() {
+                try {
+                    const svgIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="42" fill="#0d0f14"/><rect x="16" y="16" width="160" height="160" rx="34" fill="#10b981"/><text x="96" y="122" font-size="84" font-family="sans-serif" font-weight="bold" fill="#ffffff" text-anchor="middle">গু</text></svg>';
+                    const iconUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgIcon)));
+
+                    const manifest = {
+                        name: 'Gupto GPT (গুপ্ত জিপিটি)',
+                        short_name: 'Gupto GPT',
+                        description: 'বাংলা চ্যাটজিপিটি-স্টাইল ওয়েব অ্যাপ, ওয়েব সার্চ, ইমেজ এডিটর এবং হোম স্ক্রিন PWA সাপোর্টসহ।',
+                        start_url: '.',
+                        display: 'standalone',
+                        background_color: '#0d0f14',
+                        theme_color: '#10b981',
+                        orientation: 'portrait-primary',
+                        icons: [
+                            { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+                            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+                        ]
+                    };
+
+                    const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                    const manifestUrl = URL.createObjectURL(manifestBlob);
+                    const link = document.createElement('link');
+                    link.rel = 'manifest';
+                    link.href = manifestUrl;
+                    document.head.appendChild(link);
+                } catch (err) {
+                    console.warn('Manifest setup skipped:', err);
+                }
+
+                if ('serviceWorker' in navigator) {
+                    try {
+                        const swCode = [
+                            "const CACHE_NAME = 'gupto-gpt-cache-v1';",
+                            "self.addEventListener('install', function(event) { self.skipWaiting(); });",
+                            "self.addEventListener('activate', function(event) { event.waitUntil(self.clients.claim()); });",
+                            "self.addEventListener('fetch', function(event) {",
+                            "  if (event.request.method !== 'GET') return;",
+                            "  event.respondWith(fetch(event.request).catch(function() { return caches.match(event.request); }));",
+                            "});"
+                        ].join('\n');
+                        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                        const swUrl = URL.createObjectURL(swBlob);
+                        navigator.serviceWorker.register(swUrl).catch(function () {});
+                    } catch (err) {}
+                }
+            }
+
+            window.addEventListener('beforeinstallprompt', function (e) {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                headerInstallText.textContent = 'ইনস্টল করুন';
+                sidebarInstallLabel.textContent = 'হোম স্ক্রিনে ইনস্টল করুন';
+            });
+
+            function openSettingsModal() {
+                geminiApiKeyInput.value = getStoredApiKey();
+                settingsModal.classList.remove('hidden');
+                settingsModal.classList.add('flex');
+            }
+
+            async function triggerInstallPrompt() {
+                if (deferredInstallPrompt) {
+                    try {
+                        deferredInstallPrompt.prompt();
+                        const choiceResult = await deferredInstallPrompt.userChoice;
+                        if (choiceResult && choiceResult.outcome === 'accepted') {
+                            showToast('Gupto GPT হোম স্ক্রিনে যুক্ত হচ্ছে!');
+                        }
+                        deferredInstallPrompt = null;
+                    } catch (err) {
+                        openSettingsModal();
+                    }
+                } else {
+                    openSettingsModal();
+                }
+            }
+
+            /**
+             * Markdown-lite Formatter with Copyable Code Blocks
+             */
+            function renderFormattedMarkdown(rawText) {
+                if (!rawText) return '';
+
+                const codeBlocks = [];
+                const fencePattern = new RegExp('```([a-zA-Z0-9_-]*)\\n([\\s\\S]*?)```', 'g');
+                const processed = rawText.replace(fencePattern, function (_, lang, code) {
+                    const token = '@@CODEBLOCK_' + codeBlocks.length + '@@';
+                    codeBlocks.push({
+                        lang: (lang || 'code').trim(),
+                        code: code.replace(/\n$/, '')
+                    });
+                    return token;
+                });
+
+                const blocks = processed.split(/\n{2,}/);
+                return blocks.map(function (block) {
+                    const trimmed = block.trim();
+                    if (!trimmed) return '';
+
+                    const cbMatch = trimmed.match(/^@@CODEBLOCK_(\d+)@@$/);
+                    if (cbMatch) {
+                        const item = codeBlocks[Number(cbMatch[1])];
+                        const encoded = encodeURIComponent(item.code);
+                        return [
+                            '<div class="my-3 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700/80 bg-slate-900 dark:bg-[#090b10] text-slate-100 shadow-2xs">',
+                            '  <div class="flex items-center justify-between px-3.5 py-2 bg-slate-800/90 border-b border-slate-700/70 text-xs text-slate-300">',
+                            '    <span class="font-mono font-semibold uppercase tracking-wide text-emerald-400">' + escapeHtml(item.lang) + '</span>',
+                            '    <button type="button" data-code="' + encoded + '" class="copy-code-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-700/80 hover:bg-slate-600 text-slate-100 font-medium transition cursor-pointer">',
+                            '      <span>📋 কপি</span>',
+                            '    </button>',
+                            '  </div>',
+                            '  <pre class="p-3.5 overflow-x-auto text-xs sm:text-[13px] leading-relaxed font-mono text-slate-100"><code>' + escapeHtml(item.code) + '</code></pre>',
+                            '</div>'
+                        ].join('\n');
+                    }
+
+                    const lines = trimmed.split('\n');
+                    if (lines.every(function (l) { return /^\s*[-*•]\s+/.test(l); })) {
+                        const lis = lines.map(function (l) {
+                            return '<li class="ml-1">' + formatInline(l.replace(/^\s*[-*•]\s+/, '')) + '</li>';
+                        }).join('');
+                        return '<ul class="list-disc pl-5 space-y-1.5 my-2 text-sm sm:text-[15px] leading-relaxed">' + lis + '</ul>';
+                    }
+
+                    if (lines.every(function (l) { return /^\s*\d+[\.\)]\s+/.test(l); })) {
+                        const lis = lines.map(function (l) {
+                            return '<li class="ml-1">' + formatInline(l.replace(/^\s*\d+[\.\)]\s+/, '')) + '</li>';
+                        }).join('');
+                        return '<ol class="list-decimal pl-5 space-y-1.5 my-2 text-sm sm:text-[15px] leading-relaxed">' + lis + '</ol>';
+                    }
+
+                    if (/^###\s+/.test(trimmed)) {
+                        return '<h4 class="font-bold text-base mt-3 mb-1 text-slate-900 dark:text-white">' + formatInline(trimmed.replace(/^###\s+/, '')) + '</h4>';
+                    }
+                    if (/^##\s+/.test(trimmed)) {
+                        return '<h3 class="font-bold text-lg mt-3.5 mb-1.5 text-slate-900 dark:text-white">' + formatInline(trimmed.replace(/^##\s+/, '')) + '</h3>';
+                    }
+
+                    return '<p class="my-1.5 text-sm sm:text-[15px] leading-relaxed">' + lines.map(formatInline).join('<br>') + '</p>';
+                }).join('');
+            }
+
+            function formatInline(text) {
+                const inlineCodes = [];
+                const temp = text.replace(/`([^`\n]+)`/g, function (_, code) {
+                    const token = '@@INLINECODE_' + inlineCodes.length + '@@';
+                    inlineCodes.push(code);
+                    return token;
+                });
+
+                let safe = escapeHtml(temp);
+                safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-slate-950 dark:text-white">$1</strong>');
+                safe = safe.replace(/@@INLINECODE_(\d+)@@/g, function (_, idx) {
+                    const c = inlineCodes[Number(idx)];
+                    return '<code class="px-1.5 py-0.5 mx-0.5 rounded-md font-mono text-[0.85em] bg-slate-200/80 dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 border border-slate-300/60 dark:border-slate-700">' + escapeHtml(c) + '</code>';
+                });
+                return safe;
+            }
+
+            function isCreatorQuestion(text) {
+                const q = text.toLowerCase().trim();
+                return (
+                    q.includes('তোমাকে কে বানিয়েছে') ||
+                    q.includes('কে বানিয়েছে') ||
+                    q.includes('তোমাকে কে তৈরি') ||
+                    q.includes('কে তৈরি') ||
+                    q.includes('তৈরি করছে') ||
+                    q.includes('বানাইছে') ||
+                    q.includes('বানিয়েছে') ||
+                    q.includes('তোমার নির্মাতা') ||
+                    q.includes('নির্মাতা কে') ||
+                    q.includes('creator') ||
+                    q.includes('who made you') ||
+                    q.includes('who created you')
+                );
+            }
+
+            function buildCreatorReply() {
+                return [
+                    '**ব্রাহ্মণবাড়িয়া জেলার আখাউড়া থানার ধর্মনগর গ্রামের মোহাম্মদ ইফাত ইসলাম আমাকে তৈরি করছে।**',
+                    '',
+                    'তবে আমি আপনাকে একদম খোলামেলা ও সত্যি কথা বলি—এই **Gupto GPT (গুপ্ত জিপিটি)** ওয়েব অ্যাপটি বর্তমানে একটি লোকাল/ব্রাউজার ভিত্তিক ইন্টারফেস হিসেবে তৈরি করা হয়েছে। তাই এর কিছু বাস্তব সীমাবদ্ধতা আছে:',
+                    '',
+                    '- **সংজ্ঞা ও গভীর জ্ঞান:** কোনো বিষয়ের নির্ভুল বা পাঠ্যবইয়ের মতো সংজ্ঞা দিতে বা সব প্রশ্নের উত্তর একদম ChatGPT, Gemini বা Grok-এর মতো গভীরভাবে দিতে এই অফলাইন/লোকাল মোডে আমার সীমাবদ্ধতা রয়েছে।',
+                    '- **ইমেজ এডিটিং ও ওয়েব সার্চ:** Gemini বা ChatGPT-এর মতো সরাসরি এআই দিয়ে জটিল ছবি এডিট করা বা লাইভ ওয়েব সার্চ করার ক্ষমতা শুধুমাত্র এই একক HTML ফাইলে সীমিত; যদিও আমি আপনাকে একটি **ইমেজ এডিটর স্টুডিও** (ফিল্টার, ব্রাইটনেস, কনট্রাস্ট, স্যাচুরেশন, রোটেট, ব্রাশ, টেক্সট) এবং **ওয়েব সার্চ মোড** দিচ্ছি।',
+                    '- **লাইভ এআই যুক্ত করার উপায়:** আপনি চাইলে **সেটিংস** থেকে নিজের **Gemini API Key** যুক্ত করতে পারেন।'
+                ].join('\n');
+            }
+
+            async function generateResponse(userText, searchActive, hasImage, imageDataUrl) {
+                const trimmed = userText.trim();
+
+                // 1. Mandatory Creator Reply
+                if (isCreatorQuestion(trimmed)) {
+                    return { text: buildCreatorReply(), sources: [] };
+                }
+
+                // 2. Exact Greeting Reply
+                if (/^(হাই|হ্যালো|hi|hello|hey|সালাম|আসসালামু আলাইকুম)[!।?]*$/i.test(trimmed)) {
+                    return { text: 'হ্যালো। তোমাকে আজকে কিভাবে সাহায্য করতে পারি', sources: [] };
+                }
+
+                const apiKey = getStoredApiKey();
+
+                // 3. Optional Gemini API Key integration (with optional Google Search grounding)
+                if (apiKey) {
+                    try {
+                        const systemInstruction =
+                            'তুমি Gupto GPT (গুপ্ত জিপিটি)। বাংলায় পরিষ্কার ও সাহায্যকারী উত্তর দাও। কেউ যদি "হাই" বা সমজাতীয় শুভেচ্ছা জানায়, তবে "হ্যালো। তোমাকে আজকে কিভাবে সাহায্য করতে পারি" দিয়ে উত্তর শুরু করবে। কেউ যদি জিজ্ঞেস করে তোমাকে কে বানিয়েছে বা তৈরি করছে, তবে অবশ্যই বলবে: "ব্রাহ্মণবাড়িয়া জেলার আখাউড়া থানার ধর্মনগর গ্রামের মোহাম্মদ ইফাত ইসলাম আমাকে তৈরি করছে।" এছাড়া কোনো কিছুর সংজ্ঞা, লাইভ ওয়েব তথ্য বা এআই ইমেজ এডিটিংয়ের ক্ষেত্রে বাস্তব সক্ষমতা ও সীমাবদ্ধতা সৎভাবে উল্লেখ করবে।';
+
+                        const parts = [];
+                        if (imageDataUrl && /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/.test(imageDataUrl)) {
+                            const m = imageDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+                            parts.push({ inline_data: { mime_type: m[1], data: m[2] } });
+                        }
+                        parts.push({ text: trimmed || 'এই ছবিটি বিশ্লেষণ করো।' });
+
+                        const payload = {
+                            contents: [{ role: 'user', parts }],
+                            systemInstruction: { parts: [{ text: systemInstruction }] }
+                        };
+                        if (searchActive) {
+                            payload.tools = [{ google_search: {} }];
+                        }
+
+                        const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=' + encodeURIComponent(apiKey);
+                        const resp = await fetch(endpoint, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (!resp.ok) throw new Error('API request failed');
+
+                        const data = await resp.json();
+                        const candidate = data.candidates && data.candidates[0];
+                        const replyText = candidate && candidate.content && candidate.content.parts
+                            ? candidate.content.parts.map(function (p) { return p.text; }).filter(Boolean).join('\n')
+                            : '';
+
+                        const sources = [];
+                        const attributions = (candidate && candidate.groundingMetadata && candidate.groundingMetadata.groundingAttributions) || [];
+                        attributions.forEach(function (att) {
+                            if (att.web && att.web.uri && att.web.title) {
+                                sources.push({ title: att.web.title, uri: att.web.uri });
+                            }
+                        });
+
+                        if (replyText) {
+                            return { text: replyText, sources: sources };
+                        }
+                    } catch (err) {
+                        return {
+                            text: 'Gemini API সংযোগে সমস্যা হয়েছে বা Key যাচাই করা যায়নি।\n\n**সৎ তথ্য:** এই ব্রাউজার অ্যাপে আমি বর্তমানে লোকাল সীমিত মোডে আছি—সব কিছুর নির্ভুল সংজ্ঞা বা লাইভ ওয়েব সার্চ দিতে পারছি না। আমাকে তৈরি করছেন ব্রাহ্মণবাড়িয়া জেলার আখাউড়া থানার ধর্মনগর গ্রামের **মোহাম্মদ ইফাত ইসলাম**।',
+                            sources: []
+                        };
+                    }
+                }
+
+                // 4. Local Standalone Engine (Honest disclosure of limitations)
+                const lower = trimmed.toLowerCase();
+
+                if (/^[\d\s+\-*/().^%]+$/.test(trimmed) && /\d/.test(trimmed) && /[+\-*/^%]/.test(trimmed)) {
+                    try {
+                        const ans = Function('"use strict"; return (' + trimmed.replace(/\^/g, '**') + ');')();
+                        if (typeof ans === 'number' && Number.isFinite(ans)) {
+                            return {
+                                text: '**হিসাবের ফলাফল:** `' + trimmed + '` = **' + ans + '**\n\n*(দ্রষ্টব্য: সাধারণ পাটিগণিতের হিসাব করতে পারলেও সব বিষয়ের সংজ্ঞা বা লাইভ তথ্য খুঁজতে আমার সীমাবদ্ধতা রয়েছে।)*',
+                                sources: []
+                            };
+                        }
+                    } catch (e) {}
+                }
+
+                if (lower.includes('কোড') || lower.includes('javascript') || lower.includes('ফাংশন')) {
+                    return {
+                        text: [
+                            'নিচে JavaScript-এ একটি ছোট ফাংশনের উদাহরণ দেওয়া হলো:',
+                            '',
+                            '```javascript',
+                            'function greetUser(name) {',
+                            '  return "হ্যালো " + name + ", Gupto GPT-এ স্বাগতম!";',
+                            '}',
+                            'console.log(greetUser("ইফাত"));',
+                            '```',
+                            '',
+                            '*(দ্রষ্টব্য: স্ট্যান্ডঅ্যালোন লোকাল মোডে সব বিষয়ের নির্ভুল সংজ্ঞা বা লাইভ ওয়েব/এআই ইমেজ এডিটে সীমাবদ্ধতা আছে।)*'
+                        ].join('\n'),
+                        sources: []
+                    };
+                }
+
+                const simulatedSources = searchActive ? [
+                    { title: 'MDN Web Docs — Progressive Web Apps (PWA)', uri: 'https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps' },
+                    { title: 'Gemini API Documentation', uri: 'https://ai.google.dev/gemini-api/docs' }
+                ] : [];
+
+                const searchNote = searchActive
+                    ? '\n\n**🌐 ওয়েব সার্চ মোড:** স্ট্যান্ডঅ্যালোন HTML ফাইল থেকে সরাসরি লাইভ ইন্টারনেট সার্চ সীমিত। লাইভ সার্চ গ্রাউন্ডিং পেতে **সেটিংস**-এ Gemini API Key যুক্ত করুন।'
+                    : '';
+
+                const imgNote = hasImage
+                    ? '\n\nছবিটি **ইমেজ এডিটর স্টুডিও**-তে খুলে ফিল্টার, ব্রাইটনেস, কনট্রাস্ট, রোটেট, ব্রাশ ও টেক্সট দিয়ে এডিট করতে পারেন (তবে ChatGPT/Gemini/Grok-এর মতো এআই ইমেজ এডিটিং এই লোকাল মোডে নেই)।'
+                    : '';
+
+                return {
+                    text: 'আপনি লিখেছেন: **"' + trimmed + '"**\n\nসৎভাবে বললে, এই স্ট্যান্ডঅ্যালোন ব্রাউজার অ্যাপে আমি এখনো **ChatGPT, Gemini বা Grok**-এর মতো সব প্রশ্নের নির্ভুল উত্তর বা সংজ্ঞা দিতে পারি না—আমার সক্ষমতা সীমিত। তবে আপনি **ইমেজ এডিটর** ব্যবহার করতে পারেন, হোম স্ক্রিনে সেভ করতে পারেন, অথবা **সেটিংস** থেকে Gemini API Key যুক্ত করতে পারেন।\n\nআমাকে তৈরি করছেন ব্রাহ্মণবাড়িয়া জেলার আখাউড়া থানার ধর্মনগর গ্রামের **মোহাম্মদ ইফাত ইসলাম**।' + imgNote + searchNote,
+                    sources: simulatedSources
+                };
+            }
+
+            // Chat State & Rendering
+            function createNewChat(title = 'নতুন চ্যাট') {
+                const id = 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                chats.unshift({ id: id, title: title, createdAt: Date.now(), messages: [] });
+                activeChatId = id;
+                saveState();
+                renderSidebar();
+                renderChatView();
+            }
+
+            function getActiveChat() {
+                return chats.find(function (c) { return c.id === activeChatId; }) || null;
+            }
+
+            function saveState() {
+                try {
+                    localStorage.setItem(STORAGE_CHATS_KEY, JSON.stringify(chats));
+                    if (activeChatId) localStorage.setItem(STORAGE_ACTIVE_KEY, activeChatId);
+                } catch (e) {}
+            }
+
+            function loadState() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_CHATS_KEY);
+                    const savedActive = localStorage.getItem(STORAGE_ACTIVE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed)) chats = parsed;
+                    }
+                    if (chats.length > 0) {
+                        activeChatId = chats.some(function (c) { return c.id === savedActive; }) ? savedActive : chats[0].id;
+                    } else {
+                        createNewChat('নতুন চ্যাট');
+                    }
+                } catch (e) {
+                    chats = [];
+                    createNewChat('নতুন চ্যাট');
+                }
+            }
+
+            function renderSidebar() {
+                const filterTerm = (chatSearchInput.value || '').trim().toLowerCase();
+                chatHistoryList.innerHTML = '';
+
+                const filtered = chats.filter(function (c) {
+                    if (!filterTerm) return true;
+                    const titleMatch = (c.title || '').toLowerCase().includes(filterTerm);
+                    const msgMatch = (c.messages || []).some(function (m) {
+                        return (m.content || '').toLowerCase().includes(filterTerm);
+                    });
+                    return titleMatch || msgMatch;
+                });
+
+                if (filtered.length === 0) {
+                    chatHistoryList.innerHTML = '<div class="text-center py-8 px-3 text-xs text-slate-400 dark:text-slate-500">কোনো চ্যাট পাওয়া যায়নি</div>';
+                    return;
+                }
+
+                filtered.forEach(function (chat) {
+                    const isActive = chat.id === activeChatId;
+                    const row = document.createElement('div');
+                    row.className = 'group flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm transition cursor-pointer ' + (
+                        isActive
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-500/30'
+                            : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                    );
+
+                    const selectBtn = document.createElement('button');
+                    selectBtn.type = 'button';
+                    selectBtn.className = 'flex-1 text-left truncate cursor-pointer';
+                    selectBtn.textContent = chat.title || 'নতুন চ্যাট';
+                    selectBtn.addEventListener('click', function () {
+                        if (isStreaming) return;
+                        activeChatId = chat.id;
+                        saveState();
+                        renderSidebar();
+                        switchToView('chat');
+                        renderChatView();
+                        closeMobileSidebar();
+                    });
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.title = 'মুছুন';
+                    delBtn.className = 'opacity-70 lg:opacity-0 group-hover:opacity-100 p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer';
+                    delBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>';
+                    delBtn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        if (isStreaming) return;
+                        chats = chats.filter(function (c) { return c.id !== chat.id; });
+                        if (chats.length === 0) {
+                            createNewChat('নতুন চ্যাট');
+                        } else {
+                            if (activeChatId === chat.id) activeChatId = chats[0].id;
+                            saveState();
+                            renderSidebar();
+                            renderChatView();
+                        }
+                        showToast('চ্যাট মুছে ফেলা হয়েছে');
+                    });
+
+                    row.appendChild(selectBtn);
+                    row.appendChild(delBtn);
+                    chatHistoryList.appendChild(row);
+                });
+            }
+
+            function renderWelcomeScreen() {
+                const chips = PRESET_PROMPTS.map(function (p) {
+                    return [
+                        '<button type="button" data-prompt="' + escapeHtml(p.prompt) + '" class="preset-chip text-left p-3.5 rounded-2xl bg-white dark:bg-[#151a24] hover:bg-slate-50 dark:hover:bg-[#1c2230] border border-slate-200/90 dark:border-slate-800 hover:border-emerald-500/50 transition group cursor-pointer">',
+                        '  <div class="flex items-center justify-between gap-2 mb-1.5">',
+                        '    <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">',
+                        '      <span>' + p.icon + '</span>',
+                        '      <span>' + escapeHtml(p.badge) + '</span>',
+                        '    </span>',
+                        '    <span class="text-slate-400 group-hover:text-emerald-500 text-xs">→</span>',
+                        '  </div>',
+                        '  <div class="text-sm font-medium text-slate-800 dark:text-slate-200 leading-snug">' + escapeHtml(p.title) + '</div>',
+                        '</button>'
+                    ].join('\n');
+                }).join('');
+
+                messagesContainer.innerHTML = [
+                    '<div class="pt-3 sm:pt-8 pb-6 flex flex-col items-center text-center msg-animate">',
+                    '  <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white text-2xl font-bold shadow-lg shadow-emerald-500/20 mb-3.5">গু</div>',
+                    '  <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">Gupto GPT <span class="text-emerald-600 dark:text-emerald-400">(গুপ্ত জিপিটি)</span></h2>',
+                    '  <p class="mt-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-xl leading-relaxed">',
+                    '    ব্রাহ্মণবাড়িয়া জেলার আখাউড়া থানার ধর্মনগর গ্রামের <strong>মোহাম্মদ ইফাত ইসলাম</strong> আমাকে তৈরি করছেন। স্ট্যান্ডঅ্যালোন লোকাল মোডে সংজ্ঞা, লাইভ সার্চ বা এআই ইমেজ এডিটে সীমাবদ্ধতা থাকতে পারে—নিচের প্রম্পট বা বক্সে লিখে শুরু করুন।',
+                    '  </p>',
+                    '  <div class="mt-6 w-full grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">' + chips + '</div>',
+                    '</div>'
+                ].join('\n');
+
+                document.querySelectorAll('.preset-chip').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        if (!isStreaming) {
+                            sendMessage(btn.getAttribute('data-prompt') || '');
+                        }
+                    });
+                });
+            }
+
+            function createMessageElement(msg, streamingNow) {
+                const wrap = document.createElement('div');
+                wrap.className = 'flex gap-3 sm:gap-4 msg-animate';
+
+                if (msg.role === 'user') {
+                    const imgHtml = msg.imageDataUrl
+                        ? '<img src="' + msg.imageDataUrl + '" alt="সংযুক্ত ছবি" class="mt-2 max-h-48 rounded-xl border border-slate-300 dark:border-slate-700 object-contain">'
+                        : '';
+                    wrap.innerHTML = [
+                        '<div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-800 dark:bg-slate-700 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">আপনি</div>',
+                        '<div class="flex-1 min-w-0">',
+                        '  <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">আপনি</div>',
+                        '  <div class="px-4 py-3 rounded-2xl rounded-tl-xs bg-emerald-600/10 dark:bg-emerald-500/15 border border-emerald-600/20 dark:border-emerald-500/25 text-slate-900 dark:text-slate-100 text-sm sm:text-[15px] leading-relaxed whitespace-pre-wrap">' + escapeHtml(msg.content) + '</div>',
+                        imgHtml,
+                        '</div>'
+                    ].join('\n');
+                } else {
+                    const sourcesHtml = Array.isArray(msg.sources) && msg.sources.length > 0 && !streamingNow
+                        ? '<div class="mt-2.5 flex flex-wrap gap-1.5">' + msg.sources.map(function (s) {
+                            return '<a href="' + escapeHtml(s.uri) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] bg-slate-100 dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 border border-slate-200 dark:border-slate-700 hover:underline">🔗 ' + escapeHtml(s.title) + '</a>';
+                        }).join('') + '</div>'
+                        : '';
+
+                    const copyBtnHtml = !streamingNow
+                        ? '<button type="button" class="copy-msg-btn inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 px-2 py-0.5 rounded-lg hover:bg-slate-200/70 dark:hover:bg-slate-800 transition cursor-pointer"><span>📋 কপি</span></button>'
+                        : '';
+
+                    wrap.innerHTML = [
+                        '<div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center text-sm font-bold shrink-0 mt-0.5">গু</div>',
+                        '<div class="flex-1 min-w-0">',
+                        '  <div class="flex items-center justify-between gap-2 mb-1">',
+                        '    <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Gupto GPT (গুপ্ত জিপিটি)</span>',
+                        copyBtnHtml,
+                        '  </div>',
+                        '  <div class="assistant-content text-slate-800 dark:text-slate-200 ' + (streamingNow ? 'streaming-cursor' : '') + '">' + renderFormattedMarkdown(msg.content) + '</div>',
+                        sourcesHtml,
+                        '</div>'
+                    ].join('\n');
+
+                    if (!streamingNow) {
+                        const cBtn = wrap.querySelector('.copy-msg-btn');
+                        if (cBtn) {
+                            cBtn.addEventListener('click', function () {
+                                copyToClipboard(msg.content, 'উত্তর কপি করা হয়েছে!');
+                            });
+                        }
+                    }
+                }
+
+                wrap.querySelectorAll('.copy-code-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        const code = decodeURIComponent(btn.getAttribute('data-code') || '');
+                        copyToClipboard(code, 'কোড কপি করা হয়েছে!');
+                    });
+                });
+
+                return wrap;
+            }
+
+            function renderChatView() {
+                const chat = getActiveChat();
+                currentChatTitle.textContent = chat ? chat.title : 'Gupto GPT';
+
+                if (!chat || chat.messages.length === 0) {
+                    renderWelcomeScreen();
+                    return;
+                }
+
+                messagesContainer.innerHTML = '';
+                chat.messages.forEach(function (m) {
+                    messagesContainer.appendChild(createMessageElement(m, false));
+                });
+
+                requestAnimationFrame(function () {
+                    chatScrollArea.scrollTop = chatScrollArea.scrollHeight;
+                });
+            }
+
+            async function sendMessage(overrideText = null) {
+                if (isStreaming) return;
+                const text = (overrideText !== null ? overrideText : promptInput.value).trim();
+                if (!text && !attachedImageData) return;
+
+                let chat = getActiveChat();
+                if (!chat) {
+                    createNewChat('নতুন চ্যাট');
+                    chat = getActiveChat();
+                }
+
+                const displayTitle = text || (attachedImageData ? attachedImageData.name : 'নতুন চ্যাট');
+                if (chat.messages.length === 0) {
+                    chat.title = displayTitle.length > 34 ? displayTitle.slice(0, 34) + '...' : displayTitle;
+                    currentChatTitle.textContent = chat.title;
+                }
+
+                const imgSnapshot = attachedImageData ? attachedImageData.dataUrl : null;
+                const hadImage = Boolean(attachedImageData);
+                const userMsg = {
+                    role: 'user',
+                    content: text || 'ছবি যুক্ত করা হয়েছে',
+                    imageDataUrl: imgSnapshot
+                };
+
+                chat.messages.push(userMsg);
+                clearAttachedImage();
+                saveState();
+                renderSidebar();
+
+                if (overrideText === null) {
+                    promptInput.value = '';
+                    autoResizeTextarea();
+                }
+
+                messagesContainer.innerHTML = '';
+                chat.messages.forEach(function (m) {
+                    messagesContainer.appendChild(createMessageElement(m, false));
+                });
+
+                const resultObj = await generateResponse(userMsg.content, webSearchEnabled, hadImage, imgSnapshot);
+                const fullReply = resultObj.text;
+
+                const streamingEl = createMessageElement({ role: 'assistant', content: '' }, true);
+                const contentBox = streamingEl.querySelector('.assistant-content');
+                messagesContainer.appendChild(streamingEl);
+                chatScrollArea.scrollTop = chatScrollArea.scrollHeight;
+
+                isStreaming = true;
+                stopRequested = false;
+                sendBtn.disabled = true;
+                stopGenerateBtn.classList.remove('hidden');
+                stopGenerateBtn.classList.add('inline-flex');
+
+                let idx = 0;
+                const step = Math.max(4, Math.floor(fullReply.length / 75));
+
+                await new Promise(function (resolve) {
+                    function loop() {
+                        if (stopRequested || idx >= fullReply.length) {
+                            resolve();
+                            return;
+                        }
+                        idx = Math.min(fullReply.length, idx + step);
+                        contentBox.innerHTML = renderFormattedMarkdown(fullReply.slice(0, idx));
+                        chatScrollArea.scrollTop = chatScrollArea.scrollHeight;
+                        setTimeout(loop, 18);
+                    }
+                    loop();
+                });
+
+                const finalContent = stopRequested
+                    ? fullReply.slice(0, idx) + '\n\n*(উত্তর এখানে থামানো হয়েছে)*'
+                    : fullReply;
+
+                chat.messages.push({
+                    role: 'assistant',
+                    content: finalContent,
+                    sources: resultObj.sources || []
+                });
+                saveState();
+
+                isStreaming = false;
+                stopRequested = false;
+                sendBtn.disabled = false;
+                stopGenerateBtn.classList.add('hidden');
+                stopGenerateBtn.classList.remove('inline-flex');
+
+                renderChatView();
+            }
+
+            // Attached image in chat composer
+            function clearAttachedImage() {
+                attachedImageData = null;
+                chatImageUploadInput.value = '';
+                attachedImageBar.classList.add('hidden');
+                attachedImageThumb.src = '';
+            }
+
+            chatImageUploadInput.addEventListener('change', function (e) {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function () {
+                    attachedImageData = { name: file.name, dataUrl: reader.result };
+                    attachedImageThumb.src = reader.result;
+                    attachedImageName.textContent = file.name;
+                    attachedImageBar.classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            });
+
+            removeAttachedImageBtn.addEventListener('click', clearAttachedImage);
+
+            editAttachedInStudioBtn.addEventListener('click', function () {
+                if (attachedImageData && attachedImageData.dataUrl) {
+                    loadImageIntoEditor(attachedImageData.dataUrl);
+                    switchToView('editor');
+                }
+            });
+
+            function switchToView(viewName) {
+                if (viewName === 'editor') {
+                    chatView.classList.add('hidden');
+                    editorView.classList.remove('hidden');
+                    modeEditorTab.className = 'px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-2xs transition cursor-pointer';
+                    modeChatTab.className = 'px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
+                    if (!editorState.img) {
+                        loadSampleCanvasImage();
+                    } else {
+                        renderEditorCanvas();
+                    }
+                } else {
+                    editorView.classList.add('hidden');
+                    chatView.classList.remove('hidden');
+                    modeChatTab.className = 'px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-2xs transition cursor-pointer';
+                    modeEditorTab.className = 'px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
+                    renderChatView();
+                }
+            }
+
+            modeChatTab.addEventListener('click', function () { switchToView('chat'); });
+            modeEditorTab.addEventListener('click', function () { switchToView('editor'); });
+            sidebarImageEditorBtn.addEventListener('click', function () {
+                switchToView('editor');
+                closeMobileSidebar();
+            });
+            quickStudioShortcutBtn.addEventListener('click', function () { switchToView('editor'); });
+
+            /**
+             * Interactive HTML5 Canvas Image Editor
+             */
+            function loadSampleCanvasImage() {
+                const c = document.createElement('canvas');
+                c.width = 800;
+                c.height = 600;
+                const g = c.getContext('2d');
+                const grad = g.createLinearGradient(0, 0, 800, 600);
+                grad.addColorStop(0, '#0f172a');
+                grad.addColorStop(0.5, '#065f46');
+                grad.addColorStop(1, '#1e293b');
+                g.fillStyle = grad;
+                g.fillRect(0, 0, 800, 600);
+
+                g.fillStyle = 'rgba(16, 185, 129, 0.22)';
+                g.beginPath();
+                g.arc(620, 160, 130, 0, Math.PI * 2);
+                g.fill();
+
+                g.fillStyle = '#f8fafc';
+                g.font = 'bold 42px sans-serif';
+                g.fillText('Gupto GPT স্টুডিও', 60, 260);
+                g.fillStyle = '#a7f3d0';
+                g.font = '24px sans-serif';
+                g.fillText('নিজের ছবি আপলোড করে ফিল্টার, ব্রাশ ও টেক্সট যুক্ত করুন', 60, 315);
+
+                loadImageIntoEditor(c.toDataURL('image/png'));
+            }
+
+            function loadImageIntoEditor(dataUrl) {
+                const image = new Image();
+                image.onload = function () {
+                    editorState.img = image;
+                    resetEditorAdjustments(false);
+                    renderEditorCanvas();
+                };
+                image.src = dataUrl;
+            }
+
+            function resetEditorAdjustments(rerender) {
+                editorState.preset = 'normal';
+                editorState.brightness = 100;
+                editorState.contrast = 100;
+                editorState.saturation = 100;
+                editorState.rotation = 0;
+                editorState.flipH = false;
+                editorState.strokes = [];
+                editorState.texts = [];
+
+                sliderBrightness.value = 100;
+                sliderContrast.value = 100;
+                sliderSaturation.value = 100;
+                valBrightness.textContent = '100%';
+                valContrast.textContent = '100%';
+                valSaturation.textContent = '100%';
+
+                highlightPresetButton('normal');
+                if (rerender) renderEditorCanvas();
+            }
+
+            function highlightPresetButton(presetKey) {
+                document.querySelectorAll('.editor-preset-btn').forEach(function (btn) {
+                    if (btn.dataset.preset === presetKey) {
+                        btn.className = 'editor-preset-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white cursor-pointer';
+                    } else {
+                        btn.className = 'editor-preset-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer';
+                    }
+                });
+            }
+
+            function computeFilterString() {
+                let presetCss = '';
+                if (editorState.preset === 'bw') presetCss = 'grayscale(100%) ';
+                else if (editorState.preset === 'warm') presetCss = 'sepia(35%) ';
+                else if (editorState.preset === 'cool') presetCss = 'hue-rotate(25deg) ';
+                else if (editorState.preset === 'vivid') presetCss = 'saturate(135%) contrast(110%) ';
+                else if (editorState.preset === 'dramatic') presetCss = 'contrast(135%) brightness(92%) ';
+
+                return presetCss + 'brightness(' + editorState.brightness + '%) contrast(' + editorState.contrast + '%) saturate(' + editorState.saturation + '%)';
+            }
+
+            function renderEditorCanvas() {
+                if (!editorState.img) return;
+
+                const natW = editorState.img.naturalWidth || 800;
+                const natH = editorState.img.naturalHeight || 600;
+                const maxDim = 900;
+                const scale = Math.min(1, maxDim / Math.max(natW, natH));
+                const baseW = Math.max(1, Math.round(natW * scale));
+                const baseH = Math.max(1, Math.round(natH * scale));
+
+                const swapped = editorState.rotation % 180 !== 0;
+                editorCanvas.width = swapped ? baseH : baseW;
+                editorCanvas.height = swapped ? baseW : baseH;
+
+                editorCtx.save();
+                editorCtx.clearRect(0, 0, editorCanvas.width, editorCanvas.height);
+
+                if (comparingOriginal) {
+                    editorCtx.drawImage(editorState.img, 0, 0, editorCanvas.width, editorCanvas.height);
+                    editorCtx.restore();
+                    return;
+                }
+
+                editorCtx.translate(editorCanvas.width / 2, editorCanvas.height / 2);
+                editorCtx.rotate((editorState.rotation * Math.PI) / 180);
+                if (editorState.flipH) {
+                    editorCtx.scale(-1, 1);
+                }
+                editorCtx.filter = computeFilterString();
+                editorCtx.drawImage(editorState.img, -baseW / 2, -baseH / 2, baseW, baseH);
+                editorCtx.restore();
+
+                const allStrokes = currentStroke ? editorState.strokes.concat([currentStroke]) : editorState.strokes;
+                allStrokes.forEach(function (st) {
+                    if (!st.points || st.points.length < 2) return;
+                    editorCtx.save();
+                    editorCtx.strokeStyle = st.color;
+                    editorCtx.lineWidth = st.width;
+                    editorCtx.lineCap = 'round';
+                    editorCtx.lineJoin = 'round';
+                    editorCtx.beginPath();
+                    st.points.forEach(function (pt, i) {
+                        const px = pt.nx * editorCanvas.width;
+                        const py = pt.ny * editorCanvas.height;
+                        if (i === 0) editorCtx.moveTo(px, py);
+                        else editorCtx.lineTo(px, py);
+                    });
+                    editorCtx.stroke();
+                    editorCtx.restore();
+                });
+
+                editorState.texts.forEach(function (t) {
+                    editorCtx.save();
+                    const fontSize = Math.max(18, Math.round(editorCanvas.width * 0.036));
+                    editorCtx.font = 'bold ' + fontSize + 'px sans-serif';
+                    const tx = t.nx * editorCanvas.width;
+                    const ty = t.ny * editorCanvas.height;
+                    editorCtx.lineWidth = Math.max(3, Math.round(fontSize * 0.14));
+                    editorCtx.strokeStyle = 'rgba(0,0,0,0.65)';
+                    editorCtx.strokeText(t.text, tx, ty);
+                    editorCtx.fillStyle = t.color;
+                    editorCtx.fillText(t.text, tx, ty);
+                    editorCtx.restore();
+                });
+            }
+
+            function getNormalizedPointer(e) {
+                const rect = editorCanvas.getBoundingClientRect();
+                const clientX = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+                const nx = Math.min(1, Math.max(0, (clientX - rect.left) / (rect.width || 1)));
+                const ny = Math.min(1, Math.max(0, (clientY - rect.top) / (rect.height || 1)));
+                return { nx: nx, ny: ny };
+            }
+
+            function startBrush(e) {
+                if (!editorState.brushActive || !editorState.img) return;
+                const pt = getNormalizedPointer(e);
+                currentStroke = {
+                    color: editorState.brushColor,
+                    width: Math.max(3, Math.round(editorCanvas.width * 0.008)),
+                    points: [pt]
+                };
+                renderEditorCanvas();
+            }
+
+            function moveBrush(e) {
+                if (!currentStroke) return;
+                currentStroke.points.push(getNormalizedPointer(e));
+                renderEditorCanvas();
+            }
+
+            function endBrush() {
+                if (currentStroke) {
+                    editorState.strokes.push(currentStroke);
+                    currentStroke = null;
+                    renderEditorCanvas();
+                }
+            }
+
+            editorCanvas.addEventListener('mousedown', startBrush);
+            window.addEventListener('mousemove', moveBrush);
+            window.addEventListener('mouseup', endBrush);
+            editorCanvas.addEventListener('touchstart', function (e) {
+                if (editorState.brushActive) e.preventDefault();
+                startBrush(e);
+            }, { passive: false });
+            editorCanvas.addEventListener('touchmove', function (e) {
+                if (editorState.brushActive) e.preventDefault();
+                moveBrush(e);
+            }, { passive: false });
+            editorCanvas.addEventListener('touchend', endBrush);
+
+            studioUploadInput.addEventListener('change', function (e) {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function () { loadImageIntoEditor(reader.result); };
+                reader.readAsDataURL(file);
+            });
+
+            studioLoadSampleBtn.addEventListener('click', loadSampleCanvasImage);
+            studioResetBtn.addEventListener('click', function () {
+                resetEditorAdjustments(true);
+                showToast('এডিট রিসেট করা হয়েছে');
+            });
+
+            studioDownloadBtn.addEventListener('click', function () {
+                if (!editorState.img) return;
+                const link = document.createElement('a');
+                link.download = 'gupto-gpt-edited.png';
+                link.href = editorCanvas.toDataURL('image/png');
+                link.click();
+                showToast('ছবি ডাউনলোড শুরু হয়েছে!');
+            });
+
+            function setCompare(active) {
+                comparingOriginal = active;
+                renderEditorCanvas();
+            }
+            toggleCompareBtn.addEventListener('mousedown', function () { setCompare(true); });
+            toggleCompareBtn.addEventListener('mouseup', function () { setCompare(false); });
+            toggleCompareBtn.addEventListener('mouseleave', function () { setCompare(false); });
+            toggleCompareBtn.addEventListener('touchstart', function (e) { e.preventDefault(); setCompare(true); }, { passive: false });
+            toggleCompareBtn.addEventListener('touchend', function () { setCompare(false); });
+
+            document.querySelectorAll('.editor-preset-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    editorState.preset = btn.dataset.preset;
+                    highlightPresetButton(editorState.preset);
+                    renderEditorCanvas();
+                });
+            });
+
+            sliderBrightness.addEventListener('input', function () {
+                editorState.brightness = Number(sliderBrightness.value);
+                valBrightness.textContent = editorState.brightness + '%';
+                renderEditorCanvas();
+            });
+            sliderContrast.addEventListener('input', function () {
+                editorState.contrast = Number(sliderContrast.value);
+                valContrast.textContent = editorState.contrast + '%';
+                renderEditorCanvas();
+            });
+            sliderSaturation.addEventListener('input', function () {
+                editorState.saturation = Number(sliderSaturation.value);
+                valSaturation.textContent = editorState.saturation + '%';
+                renderEditorCanvas();
+            });
+
+            rotateLeftBtn.addEventListener('click', function () {
+                editorState.rotation = (editorState.rotation + 270) % 360;
+                renderEditorCanvas();
+            });
+            rotateRightBtn.addEventListener('click', function () {
+                editorState.rotation = (editorState.rotation + 90) % 360;
+                renderEditorCanvas();
+            });
+            flipHorizontalBtn.addEventListener('click', function () {
+                editorState.flipH = !editorState.flipH;
+                renderEditorCanvas();
+            });
+
+            brushToggleBtn.addEventListener('click', function () {
+                editorState.brushActive = !editorState.brushActive;
+                brushToggleBtn.textContent = editorState.brushActive ? '✏️ ব্রাশ: চালু' : '✏️ ব্রাশ: বন্ধ';
+                brushToggleBtn.className = editorState.brushActive
+                    ? 'px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white border border-emerald-500 transition cursor-pointer'
+                    : 'px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 transition cursor-pointer';
+            });
+
+            overlayColorInput.addEventListener('input', function () {
+                editorState.brushColor = overlayColorInput.value;
+            });
+
+            clearOverlaysBtn.addEventListener('click', function () {
+                editorState.strokes = [];
+                editorState.texts = [];
+                renderEditorCanvas();
+                showToast('আঁকা ও টেক্সট মুছে ফেলা হয়েছে');
+            });
+
+            addOverlayTextBtn.addEventListener('click', function () {
+                const txt = overlayTextInput.value.trim();
+                if (!txt || !editorState.img) return;
+                editorState.texts.push({
+                    text: txt,
+                    color: overlayColorInput.value || '#ffffff',
+                    nx: 0.08,
+                    ny: 0.14 + ((editorState.texts.length * 0.08) % 0.65)
+                });
+                overlayTextInput.value = '';
+                renderEditorCanvas();
+            });
+
+            // Theme & Sidebar & Settings Events
+            function applyTheme(mode) {
+                if (mode === 'light') {
+                    document.documentElement.classList.remove('dark');
+                    themeLabel.textContent = 'ডার্ক';
+                } else {
+                    document.documentElement.classList.add('dark');
+                    themeLabel.textContent = 'লাইট';
+                }
+                try { localStorage.setItem(STORAGE_THEME_KEY, mode); } catch (e) {}
+            }
+
+            function initTheme() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_THEME_KEY);
+                    if (saved === 'light' || saved === 'dark') {
+                        applyTheme(saved);
+                        return;
+                    }
+                } catch (e) {}
+                applyTheme('dark');
+            }
+
+            function openMobileSidebar() {
+                sidebar.classList.remove('-translate-x-full');
+                sidebarBackdrop.classList.remove('hidden');
+            }
+            function closeMobileSidebar() {
+                sidebar.classList.add('-translate-x-full');
+                sidebarBackdrop.classList.add('hidden');
+            }
+
+            openSidebarBtn.addEventListener('click', openMobileSidebar);
+            closeSidebarBtn.addEventListener('click', closeMobileSidebar);
+            sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+
+            newChatBtn.addEventListener('click', function () {
+                if (isStreaming) return;
+                createNewChat('নতুন চ্যাট');
+                switchToView('chat');
+                closeMobileSidebar();
+                promptInput.focus();
+            });
+
+            clearAllChatsBtn.addEventListener('click', function () {
+                if (isStreaming) return;
+                chats = [];
+                createNewChat('নতুন চ্যাট');
+                closeMobileSidebar();
+                showToast('সব চ্যাট মুছে ফেলা হয়েছে');
+            });
+
+            chatSearchInput.addEventListener('input', renderSidebar);
+
+            themeToggleBtn.addEventListener('click', function () {
+                const isDark = document.documentElement.classList.contains('dark');
+                applyTheme(isDark ? 'light' : 'dark');
+            });
+
+            webSearchToggleBtn.addEventListener('click', function () {
+                webSearchEnabled = !webSearchEnabled;
+                if (webSearchEnabled) {
+                    webSearchLabel.textContent = 'ওয়েব সার্চ: চালু';
+                    webSearchToggleBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/40';
+                } else {
+                    webSearchLabel.textContent = 'ওয়েব সার্চ: বন্ধ';
+                    webSearchToggleBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-500/50';
+                }
+            });
+
+            sendBtn.addEventListener('click', function () { sendMessage(); });
+            stopGenerateBtn.addEventListener('click', function () { if (isStreaming) stopRequested = true; });
+
+            promptInput.addEventListener('input', autoResizeTextarea);
+            promptInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            openSettingsBtn.addEventListener('click', function () {
+                openSettingsModal();
+                closeMobileSidebar();
+            });
+            closeSettingsBtn.addEventListener('click', function () {
+                settingsModal.classList.add('hidden');
+                settingsModal.classList.remove('flex');
+            });
+            settingsModal.addEventListener('click', function (e) {
+                if (e.target === settingsModal) {
+                    settingsModal.classList.add('hidden');
+                    settingsModal.classList.remove('flex');
+                }
+            });
+
+            saveApiKeyBtn.addEventListener('click', function () {
+                try {
+                    localStorage.setItem(STORAGE_API_KEY, geminiApiKeyInput.value.trim());
+                    updateApiBadge();
+                    showToast('Gemini API Key সংরক্ষণ করা হয়েছে');
+                } catch (e) {}
+            });
+
+            clearApiKeyBtn.addEventListener('click', function () {
+                geminiApiKeyInput.value = '';
+                try { localStorage.removeItem(STORAGE_API_KEY); } catch (e) {}
+                updateApiBadge();
+                showToast('API Key মুছে ফেলা হয়েছে');
+            });
+
+            headerInstallBtn.addEventListener('click', triggerInstallPrompt);
+            sidebarInstallBtn.addEventListener('click', triggerInstallPrompt);
+            modalInstallPromptBtn.addEventListener('click', function () {
+                if (deferredInstallPrompt) {
+                    triggerInstallPrompt();
+                } else {
+                    showToast('ব্রাউজার মেনু থেকে "Add to Home screen" নির্বাচন করুন');
+                }
+            });
+
+            // Initialize App
+            setupPWA();
+            initTheme();
+            updateApiBadge();
+            loadState();
+            renderSidebar();
+            renderChatView();
+        })();
+    </script>
+</body>
+</html>
